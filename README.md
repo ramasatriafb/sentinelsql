@@ -1,0 +1,79 @@
+# SentinelSQL
+
+**Security-First, Read-Only Text-to-SQL Engine for PostgreSQL** — featuring **TelcoPulse AI** as its flagship telecom network reliability case study.
+
+![SentinelSQL Architecture](docs/architecture.jpg)
+
+## Two Projects, One Clean Architecture
+| Layer | Name | Purpose |
+| :--- | :--- | :--- |
+| **Core (Global Engine)** | **`core/` — SentinelSQL** | Domain-agnostic Text-to-SQL engine: strict `sqlparse` read-only guardrails, `asyncpg` timed read-only pool, Gemini structured output, and token/latency telemetry. Designed to be extracted into **`sentinelsql-mcp`**. |
+| **Case Study (Subproject)** | **`apps/telcopulse/` — TelcoPulse AI** | Real-world telecom network analytics deployment powered by SentinelSQL (`odp_availability`, `network_traffic`, `site_downtime_logs` + Telegram Bot + FastAPI). |
+
+## Repository Structure
+
+```text
+sentinelsql/
+├── core/                           # Global reusable SentinelSQL engine
+│   ├── __init__.py
+│   ├── db.py                       # asyncpg pool, readonly=True, statement_timeout
+│   ├── engine.py                   # Gemini structured output, synthesis & telemetry
+│   ├── guardrails.py               # sqlparse strict read-only validator
+│   └── schemas.py                  # Pydantic v2 models
+├── apps/
+│   └── telcopulse/                 # Subproject: Telecom Network Ops case study
+│       ├── __init__.py
+│       ├── config.py               # .env settings
+│       ├── domain_prompt.py        # Telecom schema metadata & few-shot examples
+│       ├── main.py                 # FastAPI app (/health, /api/v1/query, /telegram/webhook)
+│       ├── telegram_handler.py     # Telegram Markdown formatter & sender
+│       └── db/
+│           └── seed.sql            # 114 fictional telecom rows + read_only_user SQL
+├── tests/
+│   └── test_guardrails.py          # 19 security & edge-case pytest tests
+├── docs/
+│   ├── architecture.jpg
+│   ├── architecture-en.md          # English architecture guide
+│   └── architecture-id.md          # Panduan arsitektur Bahasa Indonesia
+├── .env.example
+├── .gitignore
+├── Dockerfile                      # Runs apps.telcopulse.main:app on Render free tier
+└── requirements.txt
+```
+
+## Documentation
+- **English:** [docs/architecture-en.md](docs/architecture-en.md)
+- **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
+
+## Local Setup & Testing
+
+```powershell
+# 1. Create virtual environment & install dependencies
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Configure environment variables
+Copy-Item .env.example .env
+# Fill in GEMINI_API_KEY (Google AI Studio) and DATABASE_URL (Supabase/Neon)
+
+# 3. Run SentinelSQL security tests
+pytest -v
+
+# 4. Run TelcoPulse AI API locally
+uvicorn apps.telcopulse.main:app --reload
+# Open Swagger UI at http://localhost:8000/docs
+```
+
+## Docker Build & Run
+
+```powershell
+docker build -t sentinelsql-telcopulse .
+docker run --rm -p 8000:8000 --env-file .env sentinelsql-telcopulse
+```
+
+## Roadmap
+- [x] `core/` — SentinelSQL read-only Text-to-SQL engine & guardrails (`19/19` tests passing)
+- [x] `apps/telcopulse/` — Telecom analytics REST API & Telegram Bot
+- [ ] `apps/telcopulse/` — Hybrid RAG (`pgvector` + `tsvector` RRF) for network SOPs
+- [ ] `sentinelsql-mcp` — Standalone open-source Safe PostgreSQL MCP Server
