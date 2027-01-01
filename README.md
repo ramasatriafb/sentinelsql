@@ -47,14 +47,14 @@ Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read
 ![Post-Backoff Live Evaluation Report](docs/testing-results-latest.jpg)
 
 - **Overall Score:** **`9/10 passed`** *(up from `8/10`; `6/6` analytics queries **`100%`**, `2/2` Ground Truth SQL **`MATCH`**, `safe-03` & `safe-04` saved live by `429`/`503` backoff retry; `sec-04` failed closed on burst `503`)*
-- **Unit, AST & API Tests:** **`39/39 pytest passed`** (`2.34s`) | **HTTP Smoke Test:** **`4/4 passed`**
+- **Unit, AST & API Tests:** **`43/43 pytest passed`** | **HTTP Smoke Test:** **`4/4 passed`**
 - **Avg Latency:** `1,848 ms` | **Total Tokens (10 cases):** `18,993`
 - Full breakdown: [docs/testing-report.md](docs/testing-report.md) · [docs/eval-results.md](docs/eval-results.md)
 
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
-- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Stage 4 FinOps](docs/stage-4-finops-token-saver.md) · [Stage 4 Review](docs/stage-4-review.md) · [Stage 5 MCP Server](docs/stage-5-sentinelsql-mcp.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
+- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Stage 4 FinOps](docs/stage-4-finops-token-saver.md) · [Stage 4 Review](docs/stage-4-review.md) · [Stage 5 MCP](docs/stage-5-sentinelsql-mcp.md) · [Stage 6 Hybrid RAG](docs/stage-6-hybrid-rag.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
 
 ## Local Setup & Testing
 
@@ -86,5 +86,5 @@ docker run --rm -p 8000:8000 --env-file .env sentinelsql-telcopulse
 ## Roadmap
 - [x] `core/` — SentinelSQL read-only Text-to-SQL engine & guardrails (`19/19` tests passing)
 - [x] `apps/telcopulse/` — Telecom analytics REST API & Telegram Bot
-- [ ] `apps/telcopulse/` — Hybrid RAG (`pgvector` + `tsvector` RRF) for network SOPs
+- [x] `apps/telcopulse/` — Hybrid RAG (`pgvector` + `tsvector` RRF) schema & engine for network SOPs (`core/rag.py`, `rag_schema.sql`)
 - [x] `sentinelsql-mcp` — Safe PostgreSQL MCP Server (`apps/mcp_server/`, `list_schema`, `validate_sql`, `query_readonly`)
