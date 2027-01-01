@@ -38,7 +38,7 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 - [x] **15d. Ground-truth `golden_sql` support** di `evals/run_evals.py` & prompt guard *untrusted data*.
 
 ## Tahap 4 — Ekspansi Roadmap *(Diferensiator SG/AU)*
-- [ ] **16. Bangun `sentinelsql-mcp`:** ekstrak `core/guardrails.py` + `core/db.py` menjadi **Safe PostgreSQL MCP Server** open-source (bisa dipakai di Claude Desktop, Cursor, atau Antigravity).
+- [x] **16. Bangun `sentinelsql-mcp`:** ekstrak `core/guardrails.py` + `core/db.py` + `core/introspector.py` menjadi **Safe PostgreSQL MCP Server** ([`docs/stage-5-sentinelsql-mcp.md`](stage-5-sentinelsql-mcp.md), `39/39 pytest passed`).
 - [ ] **17. Tambahkan Hybrid RAG (`pgvector` + `tsvector` RRF)** di `apps/telcopulse/` untuk mencari SOP troubleshooting jaringan.
 - [ ] **18. Tambahkan fitur Voice Note Telegram** (kirim suara → transkrip → jalankan analisis otomatis).
 - [ ] **19. Tulis 1 artikel teknis** (Medium/Dev.to/LinkedIn): *"Building SentinelSQL: Production-Safe Text-to-SQL with Read-Only Roles, Guardrails & Telemetry."*

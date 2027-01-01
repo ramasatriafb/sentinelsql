@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sentinelsql-mcp": {
+      "command": "C:\\Users\\ramas\\projectmaster\\sentinelsql\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "apps.mcp_server.server"],
+      "env": {
+        "DATABASE_URL": "postgresql://read_only_user.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres"
+      }
+    }
+  }
+}
