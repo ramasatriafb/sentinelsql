@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-12-31 – 2027-01-01  
 **Lokasi Repo:** `C:\Users\ramas\projectmaster\sentinelsql`  
-**Status:** **LULUS END-TO-END ✅** *(tinggal commit pertama & push ke GitHub)*
+**Status:** **SELESAI 100% ✅**
 
 ---
 
@@ -16,7 +16,7 @@
 | 3 | Setup Supabase PostgreSQL (`seed.sql` + `read_only_user`) | ✅ | Host `aws-0-eu-west-1.pooler.supabase.com:5432`, user **`read_only_user`**, data: `odp_availability` (**36**), `network_traffic` (**42**), `site_downtime_logs` (**36**); **`DELETE` diblokir (`ReadOnlySQLTransactionError`)** |
 | 4 | Tes end-to-end live pipeline | ✅ | `is_safe: True`, `row_count: 3`, jawaban akurat + telemetri lengkap |
 | 5 | Tes build Docker image | ✅ | `docker build -t sentinelsql-telcopulse .` → berhasil (`exit code 0`), image `sentinelsql-telcopulse:latest` |
-| 6 | Inisialisasi Git & cek keamanan `.env` | ⏳ | `git init` selesai & `.env` terkonfirmasi di-ignore (`.gitignore:2:.env`); tinggal commit pertama & push ke GitHub |
+| 6 | Inisialisasi Git & push ke GitHub | ✅ | Commit `f7e85ee` (23 file, `.env` & `.venv` aman di-ignore) → `https://github.com/ramasatriafb/sentinelsql` (`main`) |
 
 ---
 

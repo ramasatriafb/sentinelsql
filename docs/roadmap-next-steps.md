@@ -10,7 +10,7 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 - [x] **3. Buat database PostgreSQL gratis** di **Supabase** → [`seed.sql`](../apps/telcopulse/db/seed.sql) terisi (**36 / 42 / 36 baris**) + role **`read_only_user`** aktif (**`DELETE` diblokir**).
 - [x] **4. Tes end-to-end lokal:** **LULUS** (`is_safe: True`, `row_count: 3`, jawaban akurat, `964 tokens`).
 - [x] **5. Tes build Docker** (`docker build -t sentinelsql-telcopulse .`) — **selesai (`exit code 0`, `sentinelsql-telcopulse:latest`)**.
-- [ ] **6. Inisialisasi Git & push ke GitHub** *(`git init` & cek `.gitignore` `.env` selesai; tinggal commit pertama & push ke GitHub)*.
+- [x] **6. Inisialisasi Git & push ke GitHub** — **selesai** (`f7e85ee` → `https://github.com/ramasatriafb/sentinelsql`, branch `main`).
 
 ---
 
