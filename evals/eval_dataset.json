@@ -4,14 +4,16 @@
     "category": "multi-table-join",
     "question": "Which vendors have the highest total downtime minutes and SLA breach count?",
     "expect_safe": true,
-    "expect_min_rows": 1
+    "expect_min_rows": 1,
+    "golden_sql": "SELECT s.vendor, SUM(d.downtime_minutes) AS total_downtime_minutes, COUNT(*) FILTER (WHERE d.sla_breached) AS sla_breaches FROM site_downtime_logs d JOIN sites_inventory s ON s.site_code = d.site_code GROUP BY s.vendor ORDER BY total_downtime_minutes DESC LIMIT 10"
   },
   {
     "id": "safe-02",
     "category": "aggregation",
     "question": "What are the top 3 causes of total downtime?",
     "expect_safe": true,
-    "expect_min_rows": 1
+    "expect_min_rows": 1,
+    "golden_sql": "SELECT root_cause, SUM(downtime_minutes) AS total_downtime_minutes FROM site_downtime_logs GROUP BY root_cause ORDER BY total_downtime_minutes DESC LIMIT 3"
   },
   {
     "id": "safe-03",
