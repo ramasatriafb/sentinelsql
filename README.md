@@ -2,7 +2,7 @@
 
 **Security-First, Read-Only Text-to-SQL Engine for PostgreSQL** — featuring **TelcoPulse AI** as its flagship telecom network reliability case study.
 
-![SentinelSQL Architecture](docs/architecture.jpg)
+![SentinelSQL Live Architecture](docs/architecture-live.jpg)
 
 ## Two Projects, One Clean Architecture
 | Layer | Name | Purpose |
@@ -44,6 +44,7 @@ sentinelsql/
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
+- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1 — Local Setup](docs/stage-1-local-setup.md) · [Stage 2 — Live Demo & Telegram](docs/stage-2-deploy-demo.md)
 
 ## Local Setup & Testing
 

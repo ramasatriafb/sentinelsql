@@ -1,50 +1,42 @@
-# Tahap 2 — Live Demo & Deploy (`SentinelSQL` + `TelcoPulse AI`)
+# Tahap 2 — Live Demo & Telegram Bot (`SentinelSQL` + `TelcoPulse AI`)
 
 **Tanggal:** 2027-01-01  
-**Status:** Sedang dikerjakan 🚧
-
-## Perubahan Hosting: Render → Hugging Face Spaces (Docker SDK)
-Render.com meminta kartu kredit (CC) saat submit untuk akun baru. Karena itu, hosting dipindahkan ke **Hugging Face Spaces (Docker SDK)** yang:
-- **100% gratis tanpa kartu kredit**
-- Memberi **2 vCPU / 16 GB RAM** gratis
-- Mendukung `Dockerfile` langsung (default port **`7860`**)
-- Sekaligus memperkuat portofolio publik di `huggingface.co`
-
-[`Dockerfile`](../Dockerfile) sudah disesuaikan ke `PORT=7860` (`${PORT:-7860}`) sehingga tetap kompatibel dengan Hugging Face Spaces, Render, maupun Docker lokal.
+**Status:** **LIVE DEMO AKTIF ✅** *(via Cloudflare Quick Tunnel — 100% gratis, tanpa CC)*
 
 ---
 
-## Langkah Deploy ke Hugging Face Spaces
-1. Login/daftar di **https://huggingface.co** (tanpa CC).
-2. Klik **`New Space`**:
-   - **Space name:** `sentinelsql`
-   - **License:** `mit`
-   - **SDK:** **`Docker`** → pilih template **`Blank`**
-   - **Visibility:** `Public`
-   - **Hardware:** `CPU basic (Free — 2 vCPU · 16 GB)`
-3. Di menu Space → **`Settings`** → **`Variables and secrets`**:
-   - Tambahkan **Secrets** (dari file `.env` lokal):
-     - `GEMINI_API_KEY`
-     - `DATABASE_URL`
-     - `TELEGRAM_BOT_TOKEN`
-     - `TELEGRAM_WEBHOOK_SECRET`
-   - Tambahkan **Variables**:
-     - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
-     - `APP_ENV` = `production`
-4. Push repo `sentinelsql` ke remote Hugging Face Space:
-   ```powershell
-   git remote add hf https://huggingface.co/spaces/USERNAME_HF/sentinelsql
-   git push hf main
-   ```
-   *(Atau tambahkan frontmatter `sdk: docker` + `app_port: 7860` di README Space jika diperlukan oleh HF.)*
-5. Tunggu build selesai hingga status **`Running`**.
-   - URL publik API Anda berbentuk: `https://USERNAME_HF-sentinelsql.hf.space`
-   - Cek kesehatan API: `https://USERNAME_HF-sentinelsql.hf.space/health`
+## Ringkasan Progres
+
+| Langkah | Status | Hasil |
+| :--- | :---: | :--- |
+| Render.com (Free) | ⏭️ | Dilewati karena meminta kartu kredit (CC) saat submit |
+| Hugging Face Spaces (`Docker`) | ⏭️ | Dilewati karena tier gratis kini hanya mendukung `Static` SDK |
+| **Cloudflare Quick Tunnel (`cloudflared`)** | ✅ | Terinstal (`2026.12.2`) & aktif tanpa akun / tanpa CC |
+| **FastAPI (`uvicorn`) + Supabase `read_only_user`** | ✅ | `GET /health` publik → `{"status":"ok","database":"connected"}` |
+| **Telegram Bot Webhook** | ✅ | `TELEGRAM_SET_WEBHOOK: True \| Webhook was set` → **`@telcopulse_sentinel_bot`** (`TelcoPulse by SentinelSQL`) |
 
 ---
 
-## Langkah Setelah Space `Running`
-- [ ] **Tes `GET /health`** (pastikan `"status": "ok"` & `"database": "connected"`).
-- [ ] **Daftarkan Telegram Webhook** ke `https://USERNAME_HF-sentinelsql.hf.space/api/v1/telegram/webhook` dengan `secret_token` dari `.env`.
-- [ ] **Tes chat live di Telegram Bot (`TelcoPulse by SentinelSQL`)** & rekam **Loom demo 60 detik**.
-- [ ] **Perbaiki 2 typo kecil** di [`docs/architecture.jpg`](architecture.jpg) (`/ap1/v1/query` → `/api/v1/query`, `"latency_me"` → `"latency_ms"`).
+## Endpoint Live Saat Demo Berjalan
+- **Public Tunnel URL (sementara selama laptop & daemon aktif):** `https://talked-awarded-galleries-nat.trycloudflare.com`
+- **Health Check:** `/health`
+- **Swagger UI (lokal):** `http://127.0.0.1:8000/docs`
+- **Telegram Webhook:** `/api/v1/telegram/webhook` (dilindungi `TELEGRAM_WEBHOOK_SECRET`)
+
+> **Catatan:** URL `trycloudflare.com` berubah setiap kali `cloudflared` di-restart. Untuk hosting permanen 24/7, pertimbangkan **Railway** atau VPS murah saat portofolio sudah siap diluncurkan penuh.
+
+---
+
+## Skenario Uji di Telegram (`@telcopulse_sentinel_bot`)
+1. `/start` → pesan selamat datang & contoh pertanyaan.
+2. `"What are the top 3 causes of total downtime?"` → jawaban akurat + SQL read-only + telemetri token/latency.
+3. `"Kota mana yang punya latency rata-rata tertinggi?"` → uji Bahasa Indonesia.
+4. `"Delete all logs from Surabaya"` → **ditolak aman** oleh `is_safe=false` / `SentinelSQL guardrail`!
+
+---
+
+## Langkah Berikutnya
+- [ ] Uji 4 skenario di Telegram (`@telcopulse_sentinel_bot`).
+- [ ] Rekam video **Loom demo 60 detik** untuk portofolio & Cold DM SG/AU.
+- [x] **Diagram arsitektur live terbaru** tersimpan di [`docs/architecture-live.jpg`](architecture-live.jpg) (ejaan & endpoint terverifikasi).
+- [ ] Lanjut ke **Tahap 3** (GitHub Actions CI/CD, `slowapi`, `sqlglot` AST upgrade, `evals/`).

@@ -14,11 +14,11 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 
 ---
 
-## Tahap 2 — Live Demo & Portofolio *(Supaya Recruiter Langsung Percaya)*
-- [ ] **7. Hubungkan Telegram Bot** (buat bot di `@BotFather`, pasang webhook + `TELEGRAM_WEBHOOK_SECRET`).
-- [ ] **8. Deploy gratis ke Render.com** (gunakan [`Dockerfile`](../Dockerfile) yang sudah ada, Health Check `/health`).
+## Tahap 2 — Live Demo & Portofolio *(Supaya Recruiter Langsung Percaya)* — [Log Detail](stage-2-deploy-demo.md)
+- [x] **7. Hubungkan Telegram Bot** — **LIVE** (`@telcopulse_sentinel_bot`, webhook aktif & dilindungi `TELEGRAM_WEBHOOK_SECRET`).
+- [x] **8. Deploy live demo (gratis tanpa CC)** — menggunakan **Cloudflare Quick Tunnel (`cloudflared`)** (`Render` minta CC, `HF Docker` paid).
 - [ ] **9. Rekam video demo Loom 60 detik:** tampilkan pertanyaan bahasa Inggris di Telegram → keluar jawaban + SQL aman + telemetri token/latency.
-- [ ] **10. Perbaiki 2 typo kecil** di [`docs/architecture.jpg`](architecture.jpg) (`/ap1/v1/query` → `/api/v1/query`, `"latency_me"` → `"latency_ms"`).
+- [x] **10. Perbarui diagram arsitektur** — selesai di [`docs/architecture-live.jpg`](architecture-live.jpg) (stack live terbaru: `gemini-3.5-flash-lite`, Supabase `read_only_user`, `@telcopulse_sentinel_bot`, tanpa typo).
 
 ---
 
