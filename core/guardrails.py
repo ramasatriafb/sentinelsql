@@ -1,130 +1,130 @@
-"""Deterministic read-only SQL guardrail validator using sqlparse."""
+"""Deterministic read-only SQL guardrail validator backed by sqlglot PostgreSQL AST."""
 
 from __future__ import annotations
 
-import re
+import sqlglot
+from sqlglot import exp
+from sqlglot.errors import ParseError
+from sqlglot.tokens import TokenType, Tokenizer
 
-import sqlparse
-from sqlparse.tokens import Comment, DML, Keyword
 
+ALLOWED_ROOT_TYPES = (exp.Select, exp.Union)
 
-BLOCKED_KEYWORDS: frozenset[str] = frozenset(
-    {
-        "DROP",
-        "DELETE",
-        "UPDATE",
-        "INSERT",
-        "ALTER",
-        "TRUNCATE",
-        "GRANT",
-        "REVOKE",
-        "CREATE",
-        "EXEC",
-        "EXECUTE",
-        "COPY",
-        "CALL",
-        "DO",
-        "MERGE",
-        "SET",
-        "VACUUM",
-        "REINDEX",
-        "LOCK",
-        "REPLACE",
-    }
+FORBIDDEN_NODE_TYPES = (
+    exp.Insert,
+    exp.Update,
+    exp.Delete,
+    exp.Drop,
+    exp.Create,
+    exp.Alter,
+    exp.TruncateTable,
+    exp.Command,
+    exp.Merge,
+    exp.Set,
+    exp.Grant,
+    exp.Revoke,
 )
 
-SYSTEM_CATALOG_PATTERN = re.compile(
-    r"\b(pg_[a-z0-9_]*|information_schema)\b",
-    flags=re.IGNORECASE,
-)
-
-COMMENT_PATTERN = re.compile(r"(--|/\*|\*/)")
-
-LIMIT_PATTERN = re.compile(r"\bLIMIT\s+(\d+|ALL)\b", flags=re.IGNORECASE)
+FORBIDDEN_SCHEMAS = frozenset({"pg_catalog", "information_schema", "pg_toast"})
 
 
 class SQLGuardrailError(ValueError):
     """Raised when generated SQL violates read-only security policies."""
 
 
-def _contains_comment_token(statement: sqlparse.sql.Statement) -> bool:
-    for token in statement.flatten():
-        if token.ttype in Comment:
-            return True
-    return False
+def _reject_comments(sql: str) -> None:
+    """Reject SQL comments using sqlglot tokenizer so string literals like 'a--b' stay allowed."""
+    try:
+        tokens = Tokenizer(dialect="postgres").tokenize(sql)
+    except Exception as exc:
+        raise SQLGuardrailError(f"Unable to tokenize SQL: {exc}") from exc
+
+    for token in tokens:
+        if token.comments:
+            raise SQLGuardrailError("SQL comments (-- or /* */) are not allowed.")
+        if token.token_type == TokenType.SEMICOLON:
+            # Handled after stripping single trailing semicolon.
+            continue
 
 
-def _enforce_limit(sql: str, max_rows: int) -> str:
-    """Append LIMIT max_rows if missing, or cap an oversized/ALL LIMIT."""
-    match = LIMIT_PATTERN.search(sql)
-    if not match:
-        return f"{sql} LIMIT {max_rows}"
+def _check_ast_safety(statement: exp.Expression) -> None:
+    """Ensure the root and every nested AST node (including CTEs) are strictly read-only."""
+    if not isinstance(statement, ALLOWED_ROOT_TYPES):
+        raise SQLGuardrailError(
+            f"Only read-only SELECT or WITH queries are allowed (got '{type(statement).__name__}')."
+        )
 
-    raw_limit = match.group(1).upper()
-    if raw_limit == "ALL" or int(raw_limit) > max_rows:
-        start, end = match.span(1)
-        return f"{sql[:start]}{max_rows}{sql[end:]}"
+    for node in statement.walk():
+        if isinstance(node, FORBIDDEN_NODE_TYPES):
+            raise SQLGuardrailError(
+                f"Blocked write/DDL AST operation detected: '{type(node).__name__}'."
+            )
 
-    return sql
+        if isinstance(node, exp.Table):
+            schema_name = (node.db or "").lower()
+            table_name = (node.name or "").lower()
+            if schema_name in FORBIDDEN_SCHEMAS or schema_name.startswith("pg_"):
+                raise SQLGuardrailError(
+                    f"Access to system schema '{node.db}' is forbidden."
+                )
+            if table_name.startswith("pg_") or table_name == "information_schema":
+                raise SQLGuardrailError(
+                    f"Access to system table '{node.name}' is forbidden."
+                )
+
+
+def _enforce_limit_ast(statement: exp.Expression, max_rows: int) -> exp.Expression:
+    """Inject LIMIT max_rows if missing, or cap an oversized/ALL LIMIT at the AST level."""
+    existing_limit = statement.args.get("limit")
+
+    if existing_limit is None:
+        return statement.limit(max_rows)
+
+    limit_expr = existing_limit.expression
+    if isinstance(limit_expr, exp.Literal) and limit_expr.is_int:
+        current_val = int(limit_expr.this)
+        if current_val > max_rows or current_val < 0:
+            statement.set("limit", exp.Limit(expression=exp.Literal.number(max_rows)))
+        return statement
+
+    # Non-integer or LIMIT ALL -> force strict numeric cap.
+    statement.set("limit", exp.Limit(expression=exp.Literal.number(max_rows)))
+    return statement
 
 
 def validate_and_sanitize_sql(raw_sql: str, max_rows: int = 100) -> str:
-    """Validate that SQL is a single, safe, read-only SELECT/WITH query.
+    """Validate SQL via PostgreSQL AST (sqlglot) and enforce read-only + bounded LIMIT.
 
     Args:
         raw_sql: Candidate SQL string generated by the LLM.
         max_rows: Maximum allowed row limit injected/capped on the query.
 
     Returns:
-        Sanitized SQL query guaranteed to have a bounded LIMIT clause.
+        Sanitized PostgreSQL SQL string guaranteed to be a single read-only query.
 
     Raises:
-        SQLGuardrailError: If the query violates any read-only guardrail rule.
+        SQLGuardrailError: If the query violates any read-only security rule.
     """
     if not raw_sql or not raw_sql.strip():
         raise SQLGuardrailError("SQL query is empty.")
 
     cleaned = raw_sql.strip()
-
-    # Block inline and block comments outright to prevent smuggling payloads.
-    if COMMENT_PATTERN.search(cleaned):
-        raise SQLGuardrailError("SQL comments (-- or /* */) are not allowed.")
-
-    # Allow at most a single trailing semicolon; reject any internal semicolon.
     without_trailing_semi = cleaned.rstrip(";").strip()
-    if ";" in without_trailing_semi:
-        raise SQLGuardrailError("Multi-statement SQL queries are not allowed.")
+    if not without_trailing_semi:
+        raise SQLGuardrailError("SQL query is empty.")
 
-    parsed = [stmt for stmt in sqlparse.parse(without_trailing_semi) if stmt.tokens and str(stmt).strip()]
-    if len(parsed) != 1:
+    # Fast check for raw comment markers outside quoted strings.
+    _reject_comments(without_trailing_semi)
+
+    try:
+        statements = [s for s in sqlglot.parse(without_trailing_semi, read="postgres") if s is not None]
+    except ParseError as exc:
+        raise SQLGuardrailError(f"Invalid PostgreSQL syntax: {exc}") from exc
+
+    if len(statements) != 1:
         raise SQLGuardrailError("Exactly one SQL statement is required.")
 
-    statement = parsed[0]
-    if _contains_comment_token(statement):
-        raise SQLGuardrailError("SQL comments are not allowed.")
-
-    first_meaningful = statement.token_first(skip_ws=True, skip_cm=True)
-    if first_meaningful is None:
-        raise SQLGuardrailError("SQL query has no executable tokens.")
-
-    first_upper = first_meaningful.value.upper()
-    if first_upper not in {"SELECT", "WITH"}:
-        raise SQLGuardrailError(
-            f"Only read-only SELECT or WITH queries are allowed (got '{first_upper}')."
-        )
-
-    # Reject forbidden DDL/DML/administrative keywords anywhere outside string literals.
-    for token in statement.flatten():
-        if token.ttype in (Keyword, DML, Keyword.DDL, Keyword.DML):
-            word = token.value.upper()
-            if word in BLOCKED_KEYWORDS:
-                raise SQLGuardrailError(f"Blocked SQL keyword detected: '{word}'.")
-
-    # Reject queries targeting PostgreSQL internal/system schemas.
-    catalog_match = SYSTEM_CATALOG_PATTERN.search(without_trailing_semi)
-    if catalog_match:
-        raise SQLGuardrailError(
-            f"Access to system table/schema '{catalog_match.group(0)}' is forbidden."
-        )
-
-    return _enforce_limit(without_trailing_semi, max_rows=max_rows)
+    statement = statements[0]
+    _check_ast_safety(statement)
+    bounded = _enforce_limit_ast(statement, max_rows=max_rows)
+    return bounded.sql(dialect="postgres")
