@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TelcoPulse by SentinelSQL — Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: #E5E7EB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    .phone-frame {
+      width: 560px;
+      height: 676px;
+      background: #F4F5F7;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #D1D5DB;
+    }
+    .header {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E5E7EB;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #18181B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-title { font-size: 15px; font-weight: 600; color: #111827; }
+    .header-sub { font-size: 12px; color: #0F766E; }
+    .messages {
+      flex: 1;
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bubble {
+      max-width: 86%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #DCFCE7;
+      color: #14532D;
+      border-bottom-right-radius: 3px;
+      border: 1px solid #BBF7D0;
+    }
+    .bubble.bot {
+      align-self: flex-start;
+      background: #FFFFFF;
+      color: #1F2937;
+      border-bottom-left-radius: 3px;
+      border: 1px solid #E5E7EB;
+    }
+    .bubble.bot.blocked {
+      border-left: 3px solid #DC2626;
+      background: #FEF2F2;
+    }
+    .sql-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+    .meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #6B7280;
+    }
+    .typing {
+      align-self: flex-start;
+      font-size: 12px;
+      color: #6B7280;
+      padding: 4px 10px;
+    }
+    .composer {
+      background: #FFFFFF;
+      border-top: 1px solid #E5E7EB;
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    #input {
+      flex: 1;
+      border: 1px solid #D1D5DB;
+      border-radius: 20px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      outline: none;
+      background: #F9FAFB;
+      color: #111827;
+    }
+    #send {
+      background: #18181B;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 20px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="header">
+      <div class="avatar">
+        <svg viewBox="0 0 512 512" width="28" height="28" xmlns="http://www.w3.org/2000/svg">
+          <path d="M256 104 L368 148 V252 C368 326 318 380 256 408 C194 380 144 326 144 252 V148 Z"
+                fill="none" stroke="#F4F4F5" stroke-width="28" stroke-linejoin="round" />
+          <path d="M168 256 H212 L232 208 L258 304 L284 228 L302 256 H344"
+                fill="none" stroke="#14B8A6" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div>
+        <div class="header-title">TelcoPulse by SentinelSQL</div>
+        <div class="header-sub">@telcopulse_sentinel_bot · read-only</div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer">
+      <input id="input" type="text" placeholder="Ask about ODP, latency, SLA, or type /vendors..." />
+      <button id="send">Send</button>
+    </div>
+  </div>
+
+  <script>
+    window.addUserMessage = (text) => {
+      const box = document.getElementById("messages");
+      const el = document.createElement("div");
+      el.className = "bubble user";
+      el.textContent = text;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    };
+
+    window.setTyping = (show) => {
+      const existing = document.getElementById("typing-indicator");
+      if (existing) existing.remove();
+      if (show) {
+        const box = document.getElementById("messages");
+        const el = document.createElement("div");
+        el.id = "typing-indicator";
+        el.className = "typing";
+        el.textContent = "TelcoPulse is querying read-only PostgreSQL...";
+        box.appendChild(el);
+        box.scrollTop = box.scrollHeight;
+      }
+    };
+
+    window.addBotMessage = ({ answer, sql, meta, blocked }) => {
+      window.setTyping(false);
+      const box = document.getElementById("messages");
+      const el = document.createElement("div");
+      el.className = "bubble bot" + (blocked ? " blocked" : "");
+
+      const textNode = document.createElement("div");
+      textNode.textContent = answer;
+      el.appendChild(textNode);
+
+      if (sql) {
+        const sqlEl = document.createElement("div");
+        sqlEl.className = "sql-box";
+        sqlEl.textContent = sql;
+        el.appendChild(sqlEl);
+      }
+
+      if (meta) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "meta";
+        metaEl.textContent = meta;
+        el.appendChild(metaEl);
+      }
+
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    };
+  </script>
+</body>
+</html>
