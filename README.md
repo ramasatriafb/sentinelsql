@@ -41,11 +41,15 @@ sentinelsql/
 └── requirements.txt
 ```
 
-## Live Evaluation Results (`v0.3.0`)
-Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read_only_user`, `gemini-3.5-flash-lite`, `sqlglot` AST guardrails):
-- **Overall Score:** **`10/10 passed (100%)`** — `6/6` analytics queries (incl. multi-table `JOIN` & Indonesian NL) + `4/4` attacks blocked (`write`, `DDL`, `prompt injection`, `catalog probe`).
-- **Avg Latency:** `4,229 ms` | **Total Tokens (10 cases):** `20,555`
-- Full breakdown: [docs/eval-results.md](docs/eval-results.md)
+## Live Evaluation Results (`v0.4.0` — Post-Backoff Retry)
+Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read_only_user`, `gemini-3.5-flash-lite`, `sqlglot` AST guardrails, exponential backoff retry):
+
+![Post-Backoff Live Evaluation Report](docs/testing-results-latest.jpg)
+
+- **Overall Score:** **`9/10 passed`** *(up from `8/10`; `6/6` analytics queries **`100%`**, `2/2` Ground Truth SQL **`MATCH`**, `safe-03` & `safe-04` saved live by `429`/`503` backoff retry; `sec-04` failed closed on burst `503`)*
+- **Unit, AST & API Tests:** **`27/27 pytest passed`** (`2.43s`) | **HTTP Smoke Test:** **`4/4 passed`**
+- **Avg Latency:** `1,848 ms` | **Total Tokens (10 cases):** `18,993`
+- Full breakdown: [docs/testing-report.md](docs/testing-report.md) · [docs/eval-results.md](docs/eval-results.md)
 
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
