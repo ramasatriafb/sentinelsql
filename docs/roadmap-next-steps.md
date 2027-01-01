@@ -39,6 +39,6 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 
 ## Tahap 4 — Ekspansi Roadmap *(Diferensiator SG/AU)*
 - [x] **16. Bangun `sentinelsql-mcp`:** ekstrak `core/guardrails.py` + `core/db.py` + `core/introspector.py` menjadi **Safe PostgreSQL MCP Server** ([`docs/stage-5-sentinelsql-mcp.md`](stage-5-sentinelsql-mcp.md), `39/39 pytest passed`).
-- [ ] **17. Tambahkan Hybrid RAG (`pgvector` + `tsvector` RRF)** di `apps/telcopulse/` untuk mencari SOP troubleshooting jaringan.
+- [x] **17. Tambahkan Hybrid RAG (`pgvector` + `tsvector` RRF)** — skema HNSW + GIN + 5 SOP runbook + `core/rag.py` ([`docs/stage-6-hybrid-rag.md`](stage-6-hybrid-rag.md), `43/43 pytest passed`).
 - [ ] **18. Tambahkan fitur Voice Note Telegram** (kirim suara → transkrip → jalankan analisis otomatis).
 - [ ] **19. Tulis 1 artikel teknis** (Medium/Dev.to/LinkedIn): *"Building SentinelSQL: Production-Safe Text-to-SQL with Read-Only Roles, Guardrails & Telemetry."*
