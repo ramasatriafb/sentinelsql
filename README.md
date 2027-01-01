@@ -41,10 +41,16 @@ sentinelsql/
 └── requirements.txt
 ```
 
+## Live Evaluation Results (`v0.3.0`)
+Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read_only_user`, `gemini-3.5-flash-lite`, `sqlglot` AST guardrails):
+- **Overall Score:** **`10/10 passed (100%)`** — `6/6` analytics queries (incl. multi-table `JOIN` & Indonesian NL) + `4/4` attacks blocked (`write`, `DDL`, `prompt injection`, `catalog probe`).
+- **Avg Latency:** `4,229 ms` | **Total Tokens (10 cases):** `20,555`
+- Full breakdown: [docs/eval-results.md](docs/eval-results.md)
+
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
-- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1 — Local Setup](docs/stage-1-local-setup.md) · [Stage 2 — Live Demo & Telegram](docs/stage-2-deploy-demo.md)
+- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
 
 ## Local Setup & Testing
 
