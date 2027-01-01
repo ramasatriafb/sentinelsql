@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="TelcoPulse by SentinelSQL">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#132238" />
+      <stop offset="100%" stop-color="#0B1120" />
+    </radialGradient>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.04" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)" />
+
+  <!-- Subtle outer ring (frames nicely in circular Telegram avatar crop) -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#brandGrad)" stroke-opacity="0.16" stroke-width="2" />
+
+  <!-- Minimalist shield (SentinelSQL security) -->
+  <path
+    d="M256 108 L368 152 V252 C368 324 318 378 256 404 C194 378 144 324 144 252 V152 Z"
+    fill="url(#shieldFill)"
+    stroke="url(#brandGrad)"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+
+  <!-- Subtle database layers inside shield -->
+  <path
+    d="M196 196 Q256 218 316 196"
+    fill="none"
+    stroke="#22D3EE"
+    stroke-opacity="0.45"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+  <path
+    d="M196 312 Q256 334 316 312"
+    fill="none"
+    stroke="#10B981"
+    stroke-opacity="0.45"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+
+  <!-- Signal pulse line (TelcoPulse) -->
+  <path
+    d="M162 256 H208 L228 214 L256 300 L284 226 L302 256 H350"
+    fill="none"
+    stroke="url(#brandGrad)"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
