@@ -15,7 +15,7 @@ from apps.telcopulse.config import Settings, get_settings
 from apps.telcopulse.domain_prompt import TELECOM_FEW_SHOT_EXAMPLES, TELECOM_SCHEMA_CONTEXT
 from apps.telcopulse.shortcuts import SHORTCUTS
 from apps.telcopulse.telegram_handler import format_telegram_reply, send_telegram_message
-from core.db import check_db_health, close_db_pool, execute_readonly_query, init_db_pool
+from core.db import check_db_health, close_db_pool, ensure_db_pool, execute_readonly_query, init_db_pool
 from core.engine import run_sentinel_pipeline
 from core.formatter import format_rows_zero_token
 from core.guardrails import SQLGuardrailError, validate_and_sanitize_sql
@@ -63,6 +63,8 @@ async def attach_request_id(request: Request, call_next):
 
 
 async def _run_telcopulse_query(question: str, settings: Settings) -> QueryResponse:
+    if settings.database_url:
+        await ensure_db_pool(settings.database_url)
     result = await run_sentinel_pipeline(
         question=question,
         schema_context=TELECOM_SCHEMA_CONTEXT,
@@ -90,7 +92,7 @@ async def _run_telcopulse_query(question: str, settings: Settings) -> QueryRespo
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check(settings: Settings = Depends(get_settings)) -> HealthResponse:
     """Check API and PostgreSQL database health."""
-    db_ok = await check_db_health()
+    db_ok = await check_db_health(settings.database_url)
     return HealthResponse(
         status="ok" if db_ok else "degraded",
         database="connected" if db_ok else "disconnected",
@@ -164,6 +166,8 @@ async def telegram_webhook(
     if cmd in SHORTCUTS:
         shortcut = SHORTCUTS[cmd]
         try:
+            if settings.database_url:
+                await ensure_db_pool(settings.database_url)
             sanitized_sql = validate_and_sanitize_sql(shortcut.sql, max_rows=settings.max_result_rows)
             rows = await execute_readonly_query(sanitized_sql, timeout_ms=settings.db_statement_timeout_ms)
             result = QueryResponse(

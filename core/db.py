@@ -47,8 +47,21 @@ def get_db_pool() -> asyncpg.Pool | None:
     return _pool
 
 
-async def check_db_health() -> bool:
+async def ensure_db_pool(database_url: str) -> asyncpg.Pool:
+    """Return the active pool, or lazily reconnect if startup initialization failed."""
+    if _pool is None:
+        return await init_db_pool(database_url)
+    return _pool
+
+
+async def check_db_health(database_url: str | None = None) -> bool:
     """Verify database connectivity with a lightweight ping query."""
+    global _pool
+    if _pool is None and database_url:
+        try:
+            await init_db_pool(database_url)
+        except Exception:
+            return False
     if _pool is None:
         return False
     try:
