@@ -5,6 +5,7 @@ AST guardrails, 1x SQL self-correction retry loop, and token/latency telemetry.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import time
@@ -185,7 +186,8 @@ async def run_sentinel_pipeline(
         - Uses deterministic Python formatting (0 tokens) for tabular results unless
           the user asks for narrative analysis/insight or `force_llm_synthesis=True`.
     """
-    cache_key = TTLQueryCache.make_key(question, scope=f"{model_name}:{len(schema_context)}")
+    schema_hash = hashlib.sha256(schema_context.encode("utf-8")).hexdigest()[:16]
+    cache_key = TTLQueryCache.make_key(question, scope=f"{model_name}:{schema_hash}")
     if use_cache:
         cached = _query_cache.get(cache_key)
         if cached is not None:

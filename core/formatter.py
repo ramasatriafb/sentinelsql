@@ -30,6 +30,13 @@ def needs_llm_synthesis(question: str, row_count: int, max_direct_rows: int = 15
     return any(hint in q_low for hint in _ANALYTICAL_HINTS)
 
 
+def _escape_markdown(text: str) -> str:
+    """Escape characters that can break Telegram legacy Markdown parsing."""
+    for ch in ("_", "*", "`", "["):
+        text = text.replace(ch, f"\\{ch}")
+    return text
+
+
 def _format_cell(value: Any) -> str:
     if value is None:
         return "-"
@@ -37,7 +44,7 @@ def _format_cell(value: Any) -> str:
         return f"{value:,.2f}"
     if isinstance(value, int) and not isinstance(value, bool):
         return f"{value:,}"
-    return str(value)
+    return _escape_markdown(str(value))
 
 
 def format_rows_zero_token(rows: list[dict[str, Any]], max_rows: int = 15) -> str:
@@ -48,7 +55,7 @@ def format_rows_zero_token(rows: list[dict[str, Any]], max_rows: int = 15) -> st
     preview = rows[:max_rows]
     lines: list[str] = []
     for idx, row in enumerate(preview, start=1):
-        pairs = [f"**{col}**: {_format_cell(val)}" for col, val in row.items()]
+        pairs = [f"**{_escape_markdown(col)}**: {_format_cell(val)}" for col, val in row.items()]
         lines.append(f"{idx}. " + " | ".join(pairs))
 
     if len(rows) > max_rows:

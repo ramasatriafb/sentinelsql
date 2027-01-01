@@ -46,6 +46,28 @@ def test_all_telegram_shortcuts_pass_ast_guardrails():
         assert "LIMIT" in sanitized.upper(), f"{cmd} missing LIMIT"
 
 
+def test_formatter_escapes_telegram_markdown_chars():
+    rows = [{"site_code": "SBY_042*", "notes": "check [port] `eth0`"}]
+    out = format_rows_zero_token(rows)
+    assert "site\\_code" in out
+    assert "SBY\\_042\\*" in out
+    assert "\\[port]" in out
+    assert "\\`eth0\\`" in out
+
+
+def test_cache_scope_distinguishes_same_length_schemas():
+    import hashlib
+
+    s1 = "table_alpha(id)"
+    s2 = "table_bravo(id)"
+    assert len(s1) == len(s2)
+    h1 = hashlib.sha256(s1.encode("utf-8")).hexdigest()[:16]
+    h2 = hashlib.sha256(s2.encode("utf-8")).hexdigest()[:16]
+    k1 = TTLQueryCache.make_key("count rows", scope=f"gemini:{h1}")
+    k2 = TTLQueryCache.make_key("count rows", scope=f"gemini:{h2}")
+    assert k1 != k2
+
+
 def test_pipeline_uses_zero_token_formatter_and_cache():
     gen = SQLGeneration(sql_query="SELECT vendor FROM sites_inventory LIMIT 2", explanation="ok", is_safe=True)
     tel = Telemetry(latency_ms=40.0, input_tokens=100, output_tokens=20, total_tokens=120, model_name="gemini-3.5-flash-lite")
