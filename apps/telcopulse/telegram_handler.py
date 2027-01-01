@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 import httpx
 
 from core.schemas import QueryResponse
+
+
+logger = logging.getLogger(__name__)
 
 
 def format_telegram_reply(result: QueryResponse) -> str:
@@ -37,7 +42,7 @@ def format_telegram_reply(result: QueryResponse) -> str:
 
 
 async def send_telegram_message(bot_token: str, chat_id: int, text: str) -> None:
-    """Send a Markdown message to a Telegram chat via Bot API."""
+    """Send a Markdown message to Telegram, falling back to plain text on parse errors."""
     if not bot_token:
         return
 
@@ -49,4 +54,19 @@ async def send_telegram_message(bot_token: str, chat_id: int, text: str) -> None
     }
 
     async with httpx.AsyncClient(timeout=10.0) as client:
-        await client.post(url, json=payload)
+        resp = await client.post(url, json=payload)
+        if resp.status_code != 200:
+            logger.warning(
+                "Telegram Markdown send failed (HTTP %s); retrying as plain text.",
+                resp.status_code,
+            )
+            plain_payload = {
+                "chat_id": chat_id,
+                "text": text.replace("*", "").replace("`", ""),
+            }
+            fallback = await client.post(url, json=plain_payload)
+            if fallback.status_code != 200:
+                logger.error(
+                    "Telegram plain-text fallback also failed (HTTP %s).",
+                    fallback.status_code,
+                )
