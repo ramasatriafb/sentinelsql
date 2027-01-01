@@ -31,6 +31,12 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 
 ---
 
+## Tahap 3.5 — Engineering Depth & Fundamentals (`v0.4.0`) — [Log Detail](stage-3.5-fundamentals.md)
+- [x] **15a. Non-blocking async (`asyncio.to_thread`) + 1x SQL Self-Correction Retry Loop** di `core/engine.py`.
+- [x] **15b. Auto Schema Introspector (`core/introspector.py`)** + **Structured JSON Logging (`X-Request-ID`)**.
+- [x] **15c. Packaging `pyproject.toml`** + **API/Retry/Introspector tests** (`27/27 pytest passed`).
+- [x] **15d. Ground-truth `golden_sql` support** di `evals/run_evals.py` & prompt guard *untrusted data*.
+
 ## Tahap 4 — Ekspansi Roadmap *(Diferensiator SG/AU)*
 - [ ] **16. Bangun `sentinelsql-mcp`:** ekstrak `core/guardrails.py` + `core/db.py` menjadi **Safe PostgreSQL MCP Server** open-source (bisa dipakai di Claude Desktop, Cursor, atau Antigravity).
 - [ ] **17. Tambahkan Hybrid RAG (`pgvector` + `tsvector` RRF)** di `apps/telcopulse/` untuk mencari SOP troubleshooting jaringan.

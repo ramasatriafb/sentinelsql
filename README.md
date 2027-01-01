@@ -2,7 +2,7 @@
 
 **Security-First, Read-Only Text-to-SQL Engine for PostgreSQL** — featuring **TelcoPulse AI** as its flagship telecom network reliability case study.
 
-![SentinelSQL Live Architecture](docs/architecture-live.jpg)
+![SentinelSQL v0.4.0 Architecture](docs/architecture-v04.jpg)
 
 ## Two Projects, One Clean Architecture
 | Layer | Name | Purpose |
@@ -50,7 +50,7 @@ Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
-- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
+- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
 
 ## Local Setup & Testing
 
