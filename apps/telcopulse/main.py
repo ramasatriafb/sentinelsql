@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for TelcoPulse AI (powered by SentinelSQL core)."""
+"""FastAPI entrypoint for TelcoPulse AI (powered by SentinelSQL core v0.4.0)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from apps.telcopulse.telegram_handler import format_telegram_reply, send_telegra
 from core.db import check_db_health, close_db_pool, init_db_pool
 from core.engine import run_sentinel_pipeline
 from core.guardrails import SQLGuardrailError
+from core.logging_utils import configure_json_logging, new_request_id
 from core.observability import record_pipeline_trace
 from core.schemas import HealthResponse, QueryRequest, QueryResponse
 
@@ -28,6 +29,7 @@ limiter = Limiter(key_func=get_remote_address)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
+    configure_json_logging(settings.log_level)
     if settings.database_url:
         try:
             await init_db_pool(settings.database_url)
@@ -41,11 +43,19 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="TelcoPulse AI (Powered by SentinelSQL)",
     description="Read-only telecom network analytics assistant built on the SentinelSQL guardrailed Text-to-SQL engine.",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.middleware("http")
+async def attach_request_id(request: Request, call_next):
+    rid = request.headers.get("X-Request-ID") or new_request_id()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = rid
+    return response
 
 
 async def _run_telcopulse_query(question: str, settings: Settings) -> QueryResponse:
@@ -57,6 +67,7 @@ async def _run_telcopulse_query(question: str, settings: Settings) -> QueryRespo
         model_name=settings.gemini_model,
         max_result_rows=settings.max_result_rows,
         statement_timeout_ms=settings.db_statement_timeout_ms,
+        max_sql_retries=1,
     )
     record_pipeline_trace(
         question=question,
