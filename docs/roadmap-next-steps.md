@@ -22,12 +22,12 @@ Daftar ini diurutkan dari prioritas terdekat (jalan lokal & deploy) hingga ekspa
 
 ---
 
-## Tahap 3 — Production Hardening & Quality Assurance *(Nilai Jual Senior)*
-- [ ] **11. Tambahkan `slowapi` (rate limiting)** + opsional caching query ringan agar kuota Gemini & DB aman.
-- [ ] **12. Pasang GitHub Actions CI/CD** (`.github/workflows/ci.yml`): otomatis jalankan `pytest -v` dan cek `docker build` setiap push.
-- [ ] **13. Upgrade guardrail ke AST parser penuh (`sqlglot`)** dan tambahkan tes untuk *edge cases* lanjutan (subquery, *indirect prompt injection* dari data DB).
-- [ ] **14. Tambahkan evaluasi otomatis (`evals/`):** 20–30 skenario pertanyaan telko (`eval_dataset.json` + `run_evals.py`) untuk mengukur akurasi SQL & latency (misal Flash vs Pro).
-- [ ] **15. Integrasikan Langfuse tracing** untuk memantau biaya token & jejak setiap panggilan LLM.
+## Tahap 3 — Production Hardening & Quality Assurance *(Nilai Jual Senior)* — [Log Detail](stage-3-hardening.md)
+- [x] **11. Tambahkan `slowapi` (rate limiting)** (`10/min` query, `30/min` Telegram webhook) di `apps/telcopulse/main.py`.
+- [x] **12. Pasang GitHub Actions CI/CD** (`.github/workflows/ci.yml`): otomatis jalankan `pytest -v`, import check, dan `docker build` setiap push.
+- [x] **13. Upgrade guardrail ke AST parser penuh (`sqlglot`)** — memblokir data-modifying CTE & bebas *false positive* string literal (**`22/22 pytest passed`**).
+- [x] **14. Tambahkan evaluasi otomatis (`evals/`):** `eval_dataset.json` (10 skenario analitik & keamanan) + `run_evals.py` dengan output tabel Markdown.
+- [x] **15. Integrasikan Langfuse tracing hook** (`core/observability.py`, *graceful no-op* saat key belum diisi).
 
 ---
 
