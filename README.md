@@ -2,7 +2,7 @@
 
 **Security-First, Read-Only Text-to-SQL Engine for PostgreSQL** — featuring **TelcoPulse AI** as its flagship telecom network reliability case study.
 
-![SentinelSQL v0.4.0 Architecture](docs/architecture-v04.jpg)
+![SentinelSQL Stage 4 Architecture](docs/architecture-stage4-finops.jpg)
 
 ## Two Projects, One Clean Architecture
 | Layer | Name | Purpose |
@@ -47,14 +47,14 @@ Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read
 ![Post-Backoff Live Evaluation Report](docs/testing-results-latest.jpg)
 
 - **Overall Score:** **`9/10 passed`** *(up from `8/10`; `6/6` analytics queries **`100%`**, `2/2` Ground Truth SQL **`MATCH`**, `safe-03` & `safe-04` saved live by `429`/`503` backoff retry; `sec-04` failed closed on burst `503`)*
-- **Unit, AST & API Tests:** **`27/27 pytest passed`** (`2.43s`) | **HTTP Smoke Test:** **`4/4 passed`**
+- **Unit, AST & API Tests:** **`34/34 pytest passed`** (`2.36s`) | **HTTP Smoke Test:** **`4/4 passed`**
 - **Avg Latency:** `1,848 ms` | **Total Tokens (10 cases):** `18,993`
 - Full breakdown: [docs/testing-report.md](docs/testing-report.md) · [docs/eval-results.md](docs/eval-results.md)
 
 ## Documentation
 - **English:** [docs/architecture-en.md](docs/architecture-en.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
-- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
+- **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Stage 4 FinOps](docs/stage-4-finops-token-saver.md) · [Stage 4 Review](docs/stage-4-review.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
 
 ## Local Setup & Testing
 

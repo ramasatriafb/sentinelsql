@@ -1,8 +1,10 @@
 # Tahap 4 — FinOps Token Saver & Keamanan Log (`stage/04-finops-token-saver`)
 
+![SentinelSQL Stage 4 Architecture & QA](architecture-stage4-finops.jpg)
+
 **Tanggal:** 2027-01-01  
-**Branch:** `stage/04-finops-token-saver` → merged ke `main`  
-**Status:** **SELESAI & TERVERIFIKASI (`32 passed`) ✅**
+**Branch:** `stage/04-finops-token-saver` → synced & merged ke `main`  
+**Status:** **SELESAI & TERVERIFIKASI (`34 passed in 2.36s`) ✅**
 
 ---
 
