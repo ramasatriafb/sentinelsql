@@ -13,12 +13,15 @@ from typing import Any
 from google import genai
 from google.genai import types
 
+from core.cache import TTLQueryCache
 from core.db import execute_readonly_query
+from core.formatter import format_rows_zero_token, needs_llm_synthesis
 from core.guardrails import validate_and_sanitize_sql
 from core.schemas import QueryResponse, SQLGeneration, Telemetry
 
 
 logger = logging.getLogger(__name__)
+_query_cache = TTLQueryCache(ttl_seconds=300, max_size=128)
 
 
 def _extract_tokens(response: Any) -> tuple[int, int]:
@@ -172,15 +175,31 @@ async def run_sentinel_pipeline(
     max_result_rows: int = 100,
     statement_timeout_ms: int = 5000,
     max_sql_retries: int = 1,
+    use_cache: bool = True,
+    force_llm_synthesis: bool = False,
 ) -> QueryResponse:
     """Execute the non-blocking SentinelSQL read-only Text-to-SQL pipeline.
 
-    Flow:
-        1. Gemini structured SQL (via asyncio.to_thread to avoid blocking FastAPI event loop)
-        2. sqlglot PostgreSQL AST guardrails (read-only + bounded LIMIT)
-        3. asyncpg read-only timed execution (with up to `max_sql_retries` self-correction attempts)
-        4. Grounded answer synthesis + aggregated latency/token telemetry
+    FinOps defaults:
+        - Returns cached answers (0 tokens, <10ms) on repeated questions within 5 min TTL.
+        - Uses deterministic Python formatting (0 tokens) for tabular results unless
+          the user asks for narrative analysis/insight or `force_llm_synthesis=True`.
     """
+    cache_key = TTLQueryCache.make_key(question, scope=f"{model_name}:{len(schema_context)}")
+    if use_cache:
+        cached = _query_cache.get(cache_key)
+        if cached is not None:
+            return cached.model_copy(
+                update={
+                    "telemetry": Telemetry(
+                        latency_ms=0.0,
+                        input_tokens=0,
+                        output_tokens=0,
+                        total_tokens=0,
+                        model_name="cache-hit",
+                    )
+                }
+            )
     system_prompt = build_system_prompt(schema_context, few_shot_examples)
     telemetry_parts: list[Telemetry] = []
     prompt_content = question
@@ -234,17 +253,20 @@ async def run_sentinel_pipeline(
                 "Fix the SQL query using only valid tables and columns from the schema."
             )
 
-    answer, synth_telemetry = await asyncio.to_thread(
-        synthesize_answer_with_gemini,
-        question=question,
-        executed_sql=sanitized_sql,
-        rows=rows,
-        api_key=api_key,
-        model_name=model_name,
-    )
-    telemetry_parts.append(synth_telemetry)
+    if force_llm_synthesis or needs_llm_synthesis(question, len(rows)):
+        answer, synth_telemetry = await asyncio.to_thread(
+            synthesize_answer_with_gemini,
+            question=question,
+            executed_sql=sanitized_sql,
+            rows=rows,
+            api_key=api_key,
+            model_name=model_name,
+        )
+        telemetry_parts.append(synth_telemetry)
+    else:
+        answer = format_rows_zero_token(rows)
 
-    return QueryResponse(
+    result = QueryResponse(
         question=question,
         answer=answer,
         executed_sql=sanitized_sql,
@@ -253,3 +275,6 @@ async def run_sentinel_pipeline(
         is_safe=True,
         telemetry=_merge_telemetry(*telemetry_parts),
     )
+    if use_cache:
+        _query_cache.set(cache_key, result)
+    return result

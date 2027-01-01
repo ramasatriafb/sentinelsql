@@ -13,13 +13,15 @@ from slowapi.util import get_remote_address
 
 from apps.telcopulse.config import Settings, get_settings
 from apps.telcopulse.domain_prompt import TELECOM_FEW_SHOT_EXAMPLES, TELECOM_SCHEMA_CONTEXT
+from apps.telcopulse.shortcuts import SHORTCUTS
 from apps.telcopulse.telegram_handler import format_telegram_reply, send_telegram_message
-from core.db import check_db_health, close_db_pool, init_db_pool
+from core.db import check_db_health, close_db_pool, execute_readonly_query, init_db_pool
 from core.engine import run_sentinel_pipeline
-from core.guardrails import SQLGuardrailError
+from core.formatter import format_rows_zero_token
+from core.guardrails import SQLGuardrailError, validate_and_sanitize_sql
 from core.logging_utils import configure_json_logging, new_request_id
 from core.observability import record_pipeline_trace
-from core.schemas import HealthResponse, QueryRequest, QueryResponse
+from core.schemas import HealthResponse, QueryRequest, QueryResponse, Telemetry
 
 
 logger = logging.getLogger(__name__)
@@ -30,6 +32,8 @@ limiter = Limiter(key_func=get_remote_address)
 async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_json_logging(settings.log_level)
+    # Prevent httpx INFO logs from printing Telegram bot token URLs.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     if settings.database_url:
         try:
             await init_db_pool(settings.database_url)
@@ -145,9 +149,37 @@ async def telegram_webhook(
         await send_telegram_message(
             settings.telegram_bot_token,
             chat_id,
-            "Halo! Saya *TelcoPulse AI* (didukung *SentinelSQL* read-only). Kirim pertanyaan jaringan, misalnya:\n"
-            "_Vendor mana yang punya total downtime & SLA breach tertinggi?_",
+            "Halo! Saya *TelcoPulse AI* (didukung *SentinelSQL* read-only).\n\n"
+            "*Shortcut instan (0 token AI):*\n"
+            "• /vendors — Downtime & SLA breach per vendor\n"
+            "• /sla — Gagal SLA & estimasi penalti USD per region\n"
+            "• /tickets — Tiket Critical yang Open / Escalated\n"
+            "• /odp — Top 5 site utilisasi port ODP tertinggi\n\n"
+            "Atau ketik pertanyaan bebas, misalnya:\n"
+            "_Kota mana yang punya rata-rata latency tertinggi?_",
         )
+        return {"status": "ok"}
+
+    cmd = text.split()[0].split("@")[0].lower()
+    if cmd in SHORTCUTS:
+        shortcut = SHORTCUTS[cmd]
+        try:
+            sanitized_sql = validate_and_sanitize_sql(shortcut.sql, max_rows=settings.max_result_rows)
+            rows = await execute_readonly_query(sanitized_sql, timeout_ms=settings.db_statement_timeout_ms)
+            result = QueryResponse(
+                question=shortcut.title,
+                answer=f"*{shortcut.title}*\n\n" + format_rows_zero_token(rows),
+                executed_sql=sanitized_sql,
+                row_count=len(rows),
+                rows=rows,
+                is_safe=True,
+                telemetry=Telemetry(latency_ms=0.0, total_tokens=0, model_name="shortcut-0tok"),
+            )
+            reply = format_telegram_reply(result)
+        except Exception as exc:
+            logger.exception("Shortcut command error")
+            reply = f"*Error:* Unable to run {cmd} ({type(exc).__name__})."
+        await send_telegram_message(settings.telegram_bot_token, chat_id, reply)
         return {"status": "ok"}
 
     try:
