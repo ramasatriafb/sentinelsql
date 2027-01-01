@@ -6,7 +6,10 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from apps.telcopulse.config import Settings, get_settings
 from apps.telcopulse.domain_prompt import TELECOM_FEW_SHOT_EXAMPLES, TELECOM_SCHEMA_CONTEXT
@@ -14,10 +17,12 @@ from apps.telcopulse.telegram_handler import format_telegram_reply, send_telegra
 from core.db import check_db_health, close_db_pool, init_db_pool
 from core.engine import run_sentinel_pipeline
 from core.guardrails import SQLGuardrailError
+from core.observability import record_pipeline_trace
 from core.schemas import HealthResponse, QueryRequest, QueryResponse
 
 
 logger = logging.getLogger(__name__)
+limiter = Limiter(key_func=get_remote_address)
 
 
 @asynccontextmanager
@@ -36,13 +41,15 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="TelcoPulse AI (Powered by SentinelSQL)",
     description="Read-only telecom network analytics assistant built on the SentinelSQL guardrailed Text-to-SQL engine.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 async def _run_telcopulse_query(question: str, settings: Settings) -> QueryResponse:
-    return await run_sentinel_pipeline(
+    result = await run_sentinel_pipeline(
         question=question,
         schema_context=TELECOM_SCHEMA_CONTEXT,
         few_shot_examples=TELECOM_FEW_SHOT_EXAMPLES,
@@ -51,6 +58,18 @@ async def _run_telcopulse_query(question: str, settings: Settings) -> QueryRespo
         max_result_rows=settings.max_result_rows,
         statement_timeout_ms=settings.db_statement_timeout_ms,
     )
+    record_pipeline_trace(
+        question=question,
+        executed_sql=result.executed_sql,
+        is_safe=result.is_safe,
+        row_count=result.row_count,
+        latency_ms=result.telemetry.latency_ms,
+        input_tokens=result.telemetry.input_tokens,
+        output_tokens=result.telemetry.output_tokens,
+        model_name=result.telemetry.model_name,
+        status="ok" if result.is_safe else "refused",
+    )
+    return result
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
@@ -65,7 +84,9 @@ async def health_check(settings: Settings = Depends(get_settings)) -> HealthResp
 
 
 @app.post("/api/v1/query", response_model=QueryResponse, tags=["Analytics"])
+@limiter.limit("10/minute")
 async def query_analytics(
+    request: Request,
     payload: QueryRequest,
     settings: Settings = Depends(get_settings),
 ) -> QueryResponse:
@@ -85,7 +106,9 @@ async def query_analytics(
 
 
 @app.post("/api/v1/telegram/webhook", tags=["Telegram"])
+@limiter.limit("30/minute")
 async def telegram_webhook(
+    request: Request,
     update: dict[str, Any],
     settings: Settings = Depends(get_settings),
     x_telegram_bot_api_secret_token: str | None = Header(default=None),
@@ -112,7 +135,7 @@ async def telegram_webhook(
             settings.telegram_bot_token,
             chat_id,
             "Halo! Saya *TelcoPulse AI* (didukung *SentinelSQL* read-only). Kirim pertanyaan jaringan, misalnya:\n"
-            "_Kota mana yang punya latency rata-rata tertinggi minggu ini?_",
+            "_Vendor mana yang punya total downtime & SLA breach tertinggi?_",
         )
         return {"status": "ok"}
 
