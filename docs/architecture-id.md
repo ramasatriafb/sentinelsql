@@ -1,6 +1,6 @@
 # Arsitektur & Konsep — Text-to-SQL Network Analytics Bot
 
-![Diagram Arsitektur Text-to-SQL Network Analytics Bot](architecture.jpg)
+![Diagram Arsitektur Text-to-SQL Network Analytics Bot](architecture-final-v06.jpg)
 
 ## 1. Konsep Sederhana
 Bayangkan Anda memiliki **asisten analis data jaringan** di Telegram atau REST API.  
@@ -43,8 +43,8 @@ flowchart LR
      - `is_safe`: `true`/`false` untuk mendeteksi permintaan tulis, *prompt injection*, atau pertanyaan di luar cakupan.
    - *System prompt* memuat skema 3 tabel serta 3 contoh *few-shot* agar query akurat.
 
-3. **Satpam SQL (Guardrails) — [`app/guardrails.py`](../app/guardrails.py)**
-   - Output AI **tidak pernah dipercaya 100%**. Sebelum menyentuh database, SQL diperiksa secara deterministik menggunakan `sqlparse`:
+3. **Satpam SQL (Guardrails) — [`core/guardrails.py`](../core/guardrails.py)**
+   - Output AI diperiksa secara deterministik menggunakan **`sqlglot` PostgreSQL AST** sebelum menyentuh database:
      - Menolak query kosong dan komentar (`--`, `/* */`).
      - Menolak multi-statement (`;`) untuk mencegah injeksi seperti `SELECT ...; DROP TABLE ...`.
      - Hanya mengizinkan **`SELECT`** atau **`WITH` (CTE)**.
@@ -95,7 +95,7 @@ Dilengkapi contoh SQL untuk membuat role database **`read_only_user`** (hanya iz
 
 ## 5. Keamanan Berlapis (*Defense in Depth*) & Nilai Jual
 1. **Lapis AI:** flag `is_safe` dari *structured output* Gemini.
-2. **Lapis Kode:** validator deterministik `sqlparse` + suite uji otomatis [`tests/test_guardrails.py`](../tests/test_guardrails.py) (**19 passed in 0.13s**).
+2. **Lapis Kode:** validator deterministik `sqlglot` AST + suite uji otomatis [`tests/test_guardrails.py`](../tests/test_guardrails.py) (total suite: **43 passed**).
 3. **Lapis Database:** transaksi `readonly=True`, `statement_timeout = 5s`, dan role `read_only_user`.
 
 Modul **`guardrails.py` + `db.py`** ini sengaja dirancang modular agar mudah diekstrak menjadi **Safe PostgreSQL MCP Server** (open-source tool) pada tahap roadmap berikutnya.

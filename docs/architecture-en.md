@@ -1,6 +1,6 @@
 # Architecture & Concept — Text-to-SQL Network Analytics Bot
 
-![Text-to-SQL Network Analytics Bot Architecture Diagram](architecture.jpg)
+![Text-to-SQL Network Analytics Bot Architecture Diagram](architecture-final-v06.jpg)
 
 ## 1. Simple Concept
 Think of this project as an **AI network analytics assistant** accessible via Telegram or a REST API.  
@@ -43,8 +43,8 @@ flowchart LR
      - `is_safe`: `true`/`false` flag detecting write requests, prompt injection, or out-of-scope prompts.
    - The system prompt embeds the 3-table schema metadata and 3 few-shot examples for accurate generation.
 
-3. **SQL Guardrails (Security Layer) — [`app/guardrails.py`](../app/guardrails.py)**
-   - LLM output is **never blindly trusted**. Before touching the database, SQL is deterministically validated via `sqlparse`:
+3. **SQL Guardrails (Security Layer) — [`core/guardrails.py`](../core/guardrails.py)**
+   - LLM output is validated deterministically via **`sqlglot` PostgreSQL AST** before touching the database:
      - Rejects empty queries and SQL comments (`--`, `/* */`).
      - Rejects multi-statement queries (`;`) to block stacked injection such as `SELECT ...; DROP TABLE ...`.
      - Permits **`SELECT`** or **`WITH` (CTE)** only.
@@ -95,7 +95,7 @@ Also includes commented SQL to provision a **`read_only_user`** PostgreSQL role 
 
 ## 5. Defense in Depth & Engineering Value
 1. **AI Layer:** `is_safe` flag via structured JSON output.
-2. **Application Layer:** deterministic `sqlparse` validator backed by [`tests/test_guardrails.py`](../tests/test_guardrails.py) (**19 passed in 0.13s**).
+2. **Application Layer:** deterministic `sqlglot` AST validator backed by [`tests/test_guardrails.py`](../tests/test_guardrails.py) (full suite: **43 passed**).
 3. **Database Layer:** `readonly=True` transaction, `statement_timeout = 5s`, and a least-privilege `read_only_user` role.
 
 The **`guardrails.py` + `db.py`** modules are intentionally decoupled so they can later be extracted into an open-source **Safe PostgreSQL MCP Server**.
