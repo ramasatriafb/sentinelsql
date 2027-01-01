@@ -125,6 +125,7 @@ def test_sql_self_correction_retry_succeeds_on_second_attempt():
                 schema_context="sites_inventory(site_code)",
                 api_key="test-key",
                 max_sql_retries=1,
+                use_cache=False,
             )
         )
 
@@ -133,7 +134,8 @@ def test_sql_self_correction_retry_succeeds_on_second_attempt():
     assert result.executed_sql == "SELECT site_code FROM sites_inventory LIMIT 5"
     assert mock_gen.call_count == 2
     assert mock_exec.call_count == 2
-    assert result.telemetry.total_tokens == 95 * 3
+    # Zero-token deterministic formatter skips the 2nd LLM synthesis call.
+    assert result.telemetry.total_tokens == 95 * 2
 
 
 def test_format_schema_metadata_includes_pk_and_fk():
