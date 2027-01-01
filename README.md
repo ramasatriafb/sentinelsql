@@ -2,7 +2,7 @@
 
 **Security-First, Read-Only Text-to-SQL Engine for PostgreSQL** — featuring **TelcoPulse AI** as its flagship telecom network reliability case study.
 
-![SentinelSQL Stage 4 Architecture](docs/architecture-stage4-finops.jpg)
+![SentinelSQL Complete System Design v0.6.0](docs/architecture-final-v06.jpg)
 
 ## Two Projects, One Clean Architecture
 | Layer | Name | Purpose |
@@ -52,7 +52,7 @@ Tested against the normalized **1,164-row Supabase PostgreSQL warehouse** (`read
 - Full breakdown: [docs/testing-report.md](docs/testing-report.md) · [docs/eval-results.md](docs/eval-results.md)
 
 ## Documentation
-- **English:** [docs/architecture-en.md](docs/architecture-en.md)
+- **Overview (ID):** [docs/project-overview-id.md](docs/project-overview-id.md) · **MCP Explained (ID):** [docs/mcp-explained-id.md](docs/mcp-explained-id.md)
 - **Bahasa Indonesia:** [docs/architecture-id.md](docs/architecture-id.md)
 - **Roadmap & Stage Logs:** [Roadmap](docs/roadmap-next-steps.md) · [Stage 1](docs/stage-1-local-setup.md) · [Stage 2](docs/stage-2-deploy-demo.md) · [Stage 3](docs/stage-3-hardening.md) · [Stage 3.5](docs/stage-3.5-fundamentals.md) · [Stage 4 FinOps](docs/stage-4-finops-token-saver.md) · [Stage 4 Review](docs/stage-4-review.md) · [Stage 5 MCP](docs/stage-5-sentinelsql-mcp.md) · [Stage 6 Hybrid RAG](docs/stage-6-hybrid-rag.md) · [Data Model v2](docs/data-model-v2.md) · [Eval Results](docs/eval-results.md)
 
