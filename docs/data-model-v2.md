@@ -1,5 +1,7 @@
 # Model Data Dummy v2 — `TelcoPulse AI` Warehouse
 
+![ER Diagram TelcoPulse AI Warehouse v2](schema-erd-v2.jpg)
+
 File SQL: [`apps/telcopulse/db/seed_v2.sql`](../apps/telcopulse/db/seed_v2.sql)  
 Schema Prompt: [`apps/telcopulse/domain_prompt.py`](../apps/telcopulse/domain_prompt.py)
 
