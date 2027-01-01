@@ -61,6 +61,21 @@ def build_system_prompt(schema_context: str, few_shot_examples: str = "") -> str
     return "\n".join(parts)
 
 
+def _call_gemini_with_backoff(fn, max_retries: int = 2, base_delay_s: float = 1.0):
+    """Retry transient Gemini 429/503 errors with exponential backoff."""
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            msg = str(exc)
+            is_transient = ("503" in msg or "429" in msg or "UNAVAILABLE" in msg or "RESOURCE_EXHAUSTED" in msg)
+            if not is_transient or attempt >= max_retries:
+                raise
+            delay = base_delay_s * (2 ** attempt)
+            logger.warning("Transient Gemini API error (%s). Retrying in %.1fs...", type(exc).__name__, delay)
+            time.sleep(delay)
+
+
 def generate_sql_with_gemini(
     question: str,
     system_prompt: str,
@@ -74,15 +89,17 @@ def generate_sql_with_gemini(
     client = genai.Client(api_key=api_key)
     start = time.perf_counter()
 
-    response = client.models.generate_content(
-        model=model_name,
-        contents=question,
-        config=types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            response_mime_type="application/json",
-            response_schema=SQLGeneration,
-            temperature=0.0,
-        ),
+    response = _call_gemini_with_backoff(
+        lambda: client.models.generate_content(
+            model=model_name,
+            contents=question,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                response_mime_type="application/json",
+                response_schema=SQLGeneration,
+                temperature=0.0,
+            ),
+        )
     )
 
     elapsed_ms = (time.perf_counter() - start) * 1000.0
@@ -125,10 +142,12 @@ def synthesize_answer_with_gemini(
     )
 
     start = time.perf_counter()
-    response = client.models.generate_content(
-        model=model_name,
-        contents=prompt,
-        config=types.GenerateContentConfig(temperature=0.1),
+    response = _call_gemini_with_backoff(
+        lambda: client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.1),
+        )
     )
     elapsed_ms = (time.perf_counter() - start) * 1000.0
     in_tok, out_tok = _extract_tokens(response)
