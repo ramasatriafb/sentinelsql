@@ -7,18 +7,23 @@
 ## Two Projects, One Clean Architecture
 | Layer | Name | Purpose |
 | :--- | :--- | :--- |
-| **Core (Global Engine)** | **`core/` — SentinelSQL** | Domain-agnostic Text-to-SQL engine: strict `sqlparse` read-only guardrails, `asyncpg` timed read-only pool, Gemini structured output, and token/latency telemetry. Designed to be extracted into **`sentinelsql-mcp`**. |
+| **Core (Global Engine)** | **`core/` — SentinelSQL** | Reusable Text-to-SQL engine: `sqlglot` PostgreSQL AST guardrails, `asyncpg` read-only pool with timeouts, Gemini structured output, TTL cache, schema introspection, and hybrid RAG (`pgvector` + `tsvector` RRF). |
 | **Case Study (Subproject)** | **`apps/telcopulse/` — TelcoPulse AI** | Real-world telecom network analytics deployment powered by SentinelSQL (`odp_availability`, `network_traffic`, `site_downtime_logs` + Telegram Bot + FastAPI). |
 
 ## Repository Structure
 
 ```text
 sentinelsql/
-├── core/                           # Global reusable SentinelSQL engine
-│   ├── __init__.py
+├── core/                           # Reusable SentinelSQL engine
+│   ├── cache.py                    # In-memory TTL cache (SHA-256 scoped key)
 │   ├── db.py                       # asyncpg pool, readonly=True, statement_timeout
-│   ├── engine.py                   # Gemini structured output, synthesis & telemetry
-│   ├── guardrails.py               # sqlparse strict read-only validator
+│   ├── engine.py                   # Structured SQL, retry loop, backoff, telemetry
+│   ├── formatter.py                # Direct row formatter + Telegram Markdown escape
+│   ├── guardrails.py               # sqlglot PostgreSQL AST read-only validator
+│   ├── introspector.py             # Cached PK/FK PostgreSQL schema reader
+│   ├── logging_utils.py            # JSON log formatter + request_id context
+│   ├── observability.py            # Optional Langfuse tracing hook (no-op default)
+│   ├── rag.py                      # pgvector + tsvector RRF chunking & SQL builder
 │   └── schemas.py                  # Pydantic v2 models
 ├── apps/
 │   └── telcopulse/                 # Subproject: Telecom Network Ops case study

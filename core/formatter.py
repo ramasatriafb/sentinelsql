@@ -48,7 +48,7 @@ def _format_cell(value: Any) -> str:
 
 
 def format_rows_zero_token(rows: list[dict[str, Any]], max_rows: int = 15) -> str:
-    """Format DB rows directly in Python (0 tokens, 0 ms, zero hallucination risk)."""
+    """Format DB rows directly in Python without a second LLM call."""
     if not rows:
         return "No matching records were found for your question."
 

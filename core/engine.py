@@ -181,10 +181,10 @@ async def run_sentinel_pipeline(
 ) -> QueryResponse:
     """Execute the non-blocking SentinelSQL read-only Text-to-SQL pipeline.
 
-    FinOps defaults:
-        - Returns cached answers (0 tokens, <10ms) on repeated questions within 5 min TTL.
-        - Uses deterministic Python formatting (0 tokens) for tabular results unless
-          the user asks for narrative analysis/insight or `force_llm_synthesis=True`.
+    Defaults:
+        - Returns cached answers on repeated questions within the 5-minute TTL.
+        - Formats tabular results directly in Python unless the question asks for
+          narrative analysis or `force_llm_synthesis=True`.
     """
     schema_hash = hashlib.sha256(schema_context.encode("utf-8")).hexdigest()[:16]
     cache_key = TTLQueryCache.make_key(question, scope=f"{model_name}:{schema_hash}")

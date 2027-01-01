@@ -1,10 +1,7 @@
 """PostgreSQL pgvector + tsvector Hybrid RAG utilities with Reciprocal Rank Fusion (RRF).
 
-Follows zero-budget production standards:
-- Single PostgreSQL instance (HNSW cosine vector index + GIN tsvector index)
-- Parameterized SQL queries ($1, $2, ...)
-- Standard RRF fusion constant k = 60
-- Lightweight idempotent chunking with SHA-256 content_hash deduplication
+Uses a single PostgreSQL instance (HNSW cosine index + GIN tsvector index),
+parameterized queries, RRF (k=60), and SHA-256 content hashes for deduplication.
 """
 
 from __future__ import annotations
